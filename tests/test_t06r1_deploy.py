@@ -162,11 +162,16 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(info['state'], deploy.CONFLICT)
         self.assertEqual(info['preload_entries'], [TARGET, '/usr/lib/libother.so'])
 
-    def test_conflict_on_legacy_hook_in_tmp(self):
+    def test_tmp_hook_alias_is_not_a_conflict(self):
+        # /etc and /tmp are two mount points of /dev/nflasha10, so the
+        # `/tmp/a6400-*` glob always lists /etc/a6400-autoexec.so under its
+        # /tmp name too. That alias must not look like a legacy hook.
         sections = current_sections(extra_files=[deploy.LEGACY_HOOK_PATH])
         info = deploy.classify_diag(sections)
-        self.assertEqual(info['state'], deploy.CONFLICT)
-        self.assertEqual(info['legacy'], [deploy.LEGACY_HOOK_PATH])
+        self.assertEqual(info['state'], deploy.CURRENT, info['reasons'])
+        self.assertEqual(info['legacy'], [])
+        self.assertEqual(info['unexpected'], [])
+        self.assertTrue(any('别名' in note for note in info['notes']), info['notes'])
 
     def test_conflict_on_backup_file(self):
         sections = current_sections(extra_files=[TAR + '.pre-v3c-backup'])
@@ -276,8 +281,21 @@ class TestRealReports(unittest.TestCase):
     def test_real_old_test01_after_report_is_not_current(self):
         sections = deploy.parse_diag_report(self.AFTER.read_text(encoding='utf-8', errors='replace'))
         info = deploy.classify_diag(sections)
-        self.assertEqual(info['state'], deploy.CONFLICT, info['reasons'])
-        self.assertIn(deploy.LEGACY_HOOK_PATH, info['legacy'])
+        self.assertEqual(info['state'], deploy.OTHER, info['reasons'])
+        self.assertEqual(info['legacy'], [])
+        self.assertEqual(info['unexpected'], [])
+
+    T06R1 = Path(r'F:\固件\T06R1\a6400-diag-20261223-230521.txt')
+
+    @unittest.skipUnless(T06R1.is_file(), 'real T06R1 report not present')
+    def test_real_t06r1_installed_report_is_current(self):
+        sections = deploy.parse_diag_report(self.T06R1.read_text(encoding='utf-8', errors='replace'))
+        info = deploy.classify_diag(sections)
+        self.assertEqual(info['state'], deploy.CURRENT, info['reasons'])
+        self.assertEqual(info['legacy'], [])
+        self.assertEqual(info['unexpected'], [])
+        self.assertTrue(deploy.can_deploy(deploy.STOCK))
+        self.assertFalse(deploy.can_deploy(info['state']))
 
 
 class TestBuildArgv(unittest.TestCase):

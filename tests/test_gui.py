@@ -89,7 +89,7 @@ class TestGui(unittest.TestCase):
 
     def test_window_title_carries_the_version(self):
         self.assertIn('ILCE-7RM4A', self.root.title())
-        self.assertIn('1.0.0', self.root.title())
+        self.assertIn('1.0.1', self.root.title())
 
     def test_both_tabs_scroll(self):
         self.assertEqual(len(self.app._scroll_canvases), 2)
@@ -111,8 +111,8 @@ class TestGui(unittest.TestCase):
     def test_reset_tab_texts(self):
         joined = _widget_texts(self.app.tab_reset)
         for needle in ('设置 → 版本', 'libusb', 'USB 大容量存储设备', 'ILCE-7RM4A',
-                       '1.10', '1.11', '尚未实机验证', '/setting/updater/dat4',
-                       'libusb-win32 devices', '显示兼容硬件'):
+                       '1.10', '1.11', '1.12', '1.13', '尚未实机验证',
+                       '/setting/updater/dat4', 'libusb-win32 devices', '显示兼容硬件'):
             self.assertIn(needle, joined, needle)
 
     # -- tab 1 button gating ----------------------------------------------
@@ -287,10 +287,11 @@ class TestGui(unittest.TestCase):
         self.assertEqual(str(self.app.reset_open_btn['state']), 'disabled')
         self.assertEqual(str(self.app.reset_close_btn['state']), 'disabled')
 
-        self.app.reset_value = firmware_reset.V111
-        self.app._refresh_reset()
-        self.assertEqual(str(self.app.reset_open_btn['state']), 'normal')
-        self.assertEqual(str(self.app.reset_close_btn['state']), 'disabled')
+        for version in (firmware_reset.V111, firmware_reset.V112, firmware_reset.V113):
+            self.app.reset_value = version
+            self.app._refresh_reset()
+            self.assertEqual(str(self.app.reset_open_btn['state']), 'normal', version)
+            self.assertEqual(str(self.app.reset_close_btn['state']), 'disabled', version)
 
         self.app.reset_value = firmware_reset.V110
         self.app._refresh_reset()
@@ -327,11 +328,23 @@ class TestGui(unittest.TestCase):
         self.assertEqual(str(self.app.reset_open_btn['state']), 'normal')
         self.assertEqual(str(self.app.reset_close_btn['state']), 'disabled')
 
+    def test_reset_done_status_v112_and_v113_open_the_gate_buttons(self):
+        for version, label in ((firmware_reset.V112, '1.12'),
+                               (firmware_reset.V113, '1.13')):
+            session = _session('firmware_status', 'READ_ONLY_COMPLETE',
+                               {'dat4': version.hex()}, Path(self._tmp.name) / f'j-{label}')
+            self.app._reset_done(session, None)
+            self.assertEqual(self.app.reset_value, version)
+            self.assertIn(label, self.app.reset_status_var.get())
+            self.assertIn('降级', self.app.reset_status_var.get())
+            self.assertEqual(str(self.app.reset_open_btn['state']), 'normal', label)
+            self.assertEqual(str(self.app.reset_close_btn['state']), 'disabled', label)
+
     def test_reset_done_unknown_value_is_left_alone(self):
         session = _session('firmware_status', 'READ_ONLY_COMPLETE',
-                           {'dat4': '1201'}, Path(self._tmp.name) / 'j4')
+                           {'dat4': b'\x00\x07'.hex()}, Path(self._tmp.name) / 'j4')
         self.app._reset_done(session, None)
-        self.assertEqual(self.app.reset_value, b'\x12\x01')
+        self.assertEqual(self.app.reset_value, b'\x00\x07')
         self.assertIn('不会做任何写入', self.app.reset_status_var.get())
         self.assertEqual(str(self.app.reset_open_btn['state']), 'disabled')
         self.assertEqual(str(self.app.reset_close_btn['state']), 'disabled')
@@ -353,6 +366,16 @@ class TestGui(unittest.TestCase):
             self.app.on_reset_open()
             ask.assert_called_once()
             self.assertIn('1.10', ask.call_args.args[1])
+            self.assertIn('由 1.11 改成 1.10', ask.call_args.args[1])
+        for version, label in ((firmware_reset.V112, '1.12'),
+                               (firmware_reset.V113, '1.13')):
+            self.app.reset_value = version
+            with mock.patch.object(gui.messagebox, 'askyesno', return_value=False) as ask:
+                self.app.on_reset_open()
+                ask.assert_called_once()
+                message = ask.call_args.args[1]
+                self.assertIn(f'由 {label} 改成 1.10', message)
+                self.assertIn('降级到 1.11', message)
         self.assertFalse(self.app.busy)
 
     def test_reset_close_blocked_unless_body_is_at_110(self):

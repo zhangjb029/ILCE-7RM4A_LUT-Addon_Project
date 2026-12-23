@@ -4,7 +4,8 @@
 is the value the body itself reports as "firmware version" — not a copy, the
 source. The official updater refuses a package unless the body's version is
 lower than the package's, so writing 1.10 there makes the stock 1.11 package
-installable again. That reinstall replaces nflasha15/3/5/7 with factory code,
+installable again — on a body reporting 1.11, 1.12 or 1.13 (on 1.12/1.13 that
+downgrades it to 1.11). That reinstall replaces nflasha15/3/5/7 with factory code,
 which is the only way to undo a partition-level change (the T06R1 overlay and
 any saved look table) without shipping an image.
 
@@ -41,9 +42,18 @@ FILE_WRITE = 1
 FILE_READ = 2
 
 V111 = b'\x11\x01'
+V112 = b'\x12\x01'
+V113 = b'\x13\x01'
 V110 = b'\x10\x01'
-LABELS = {V111: '1.11', V110: '1.10'}
+LABELS = {V111: '1.11', V112: '1.12', V113: '1.13', V110: '1.10'}
 SUPPORTED_MODEL = 'ILCE-7RM4A'
+# Bodies reporting 1.11, 1.12 or 1.13 can have their gate opened to 1.10.
+# From 1.12/1.13 that same write also lowers the version enough for the stock
+# 1.11 package to downgrade the body to 1.11.
+OPENABLE = frozenset({V111, V112, V113})
+# Closing the gate writes 1.11 back; only meaningful after open_gate (1.10),
+# or as a no-op when the body already reports 1.11.
+CLOSABLE = frozenset({V110, V111})
 
 
 def describe(blob: bytes) -> str:
@@ -54,12 +64,23 @@ def describe(blob: bytes) -> str:
     return LABELS.get(bytes(blob), f'{value:04x}')
 
 
+def can_open_gate(blob: bytes | None) -> bool:
+    """True when the 'write 1.10' button applies to this dat4 value."""
+    return blob is not None and bytes(blob) in OPENABLE
+
+
+def can_close_gate(blob: bytes | None) -> bool:
+    """True when the 'put 1.11 back' button applies to this dat4 value."""
+    return blob is not None and bytes(blob) == V110
+
+
 def check_identity(identity: dict) -> None:
     """Model and serial only.
 
-    This tab exists partly to get a body reporting 1.10 back to 1.11, so it
-    cannot require 1.11 to connect — that would lock the tool out of the very
-    state it creates. The model and the serial fingerprint still have to match.
+    This tab works on bodies reporting 1.11, 1.12 or 1.13 and exists partly to
+    get a body reporting 1.10 back to 1.11, so it cannot require 1.11 to
+    connect — that would lock the tool out of the very state it creates. The
+    model and the serial fingerprint still have to match.
     """
     if identity.get('model') != SUPPORTED_MODEL:
         raise ValueError('Only ILCE-7RM4A is supported')
@@ -200,13 +221,17 @@ def _perform(camera, guard, identity, root, current: bytes, target: bytes,
 
 def open_gate(camera, guard: Dat4Guard, identity: dict, root: Path,
               progress=None) -> journal.Session:
-    """Write 1.10 so the stock 1.11 package will install over this body."""
+    """Write 1.10 so the stock 1.11 package will install over this body.
+
+    Accepts a body reporting 1.11, 1.12 or 1.13; on 1.12/1.13 the same write
+    lets the stock 1.11 package downgrade it to 1.11.
+    """
     check_identity(identity)
     current = _require_two_bytes(_read(camera), DAT4)
-    if current not in (V111, V110):
+    if current not in OPENABLE and current != V110:
         raise ValueError(
             f'当前 dat4 是 {current.hex()}（版本 {describe(current)}），'
-            '既不是原厂 1.11 也不是已打开的 1.10，这个工具不处理这种状态，没有写入')
+            '既不是 1.11/1.12/1.13 也不是已打开的 1.10，这个工具不处理这种状态，没有写入')
     return _perform(camera, guard, identity, root, current, V110,
                     'firmware_open_gate', progress)
 
@@ -221,9 +246,9 @@ def close_gate(camera, guard: Dat4Guard, identity: dict, root: Path,
     """
     check_identity(identity)
     current = _require_two_bytes(_read(camera), DAT4)
-    if current not in (V111, V110):
+    if current not in CLOSABLE:
         raise ValueError(
             f'当前 dat4 是 {current.hex()}（版本 {describe(current)}），'
-            '既不是原厂 1.11 也不是已打开的 1.10，这个工具不处理这种状态，没有写入')
+            '关闭更新门只处理已打开的 1.10（或本来就在 1.11），没有写入')
     return _perform(camera, guard, identity, root, current, V111,
                     'firmware_close_gate', progress)

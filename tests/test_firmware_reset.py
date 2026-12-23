@@ -53,9 +53,11 @@ def file_packet(command: int, name: str, body: bytes = b'') -> bytes:
 
 
 class TestEncoding(unittest.TestCase):
-    def test_the_two_versions_are_named(self):
+    def test_the_supported_versions_are_named(self):
         self.assertEqual(firmware_reset.describe(V111), '1.11')
         self.assertEqual(firmware_reset.describe(V110), '1.10')
+        self.assertEqual(firmware_reset.describe(firmware_reset.V112), '1.12')
+        self.assertEqual(firmware_reset.describe(firmware_reset.V113), '1.13')
 
     def test_an_unknown_value_is_shown_as_its_hex(self):
         self.assertEqual(firmware_reset.describe(b'\x99\x09'), '0999')
@@ -65,12 +67,29 @@ class TestEncoding(unittest.TestCase):
 
     def test_the_two_byte_constants_are_little_endian_bcd(self):
         self.assertEqual(V111, b'\x11\x01')
+        self.assertEqual(firmware_reset.V112, b'\x12\x01')
+        self.assertEqual(firmware_reset.V113, b'\x13\x01')
         self.assertEqual(V110, b'\x10\x01')
+
+    def test_button_gating_helpers(self):
+        for version in (V111, firmware_reset.V112, firmware_reset.V113):
+            self.assertTrue(firmware_reset.can_open_gate(version), version)
+            self.assertFalse(firmware_reset.can_close_gate(version), version)
+        self.assertFalse(firmware_reset.can_open_gate(V110))
+        self.assertTrue(firmware_reset.can_close_gate(V110))
+        self.assertFalse(firmware_reset.can_open_gate(b'\x00\x07'))
+        self.assertFalse(firmware_reset.can_close_gate(b'\x00\x07'))
+        self.assertFalse(firmware_reset.can_open_gate(None))
+        self.assertFalse(firmware_reset.can_close_gate(None))
 
 
 class TestRelaxedIdentity(unittest.TestCase):
     def test_a_body_reporting_110_still_connects(self):
         firmware_reset.check_identity(dict(IDENTITY, firmware='1.10'))
+
+    def test_a_body_reporting_112_or_113_connects(self):
+        for firmware in ('1.12', '1.13'):
+            firmware_reset.check_identity(dict(IDENTITY, firmware=firmware))
 
     def test_another_model_is_still_refused(self):
         with self.assertRaises(ValueError):
@@ -168,6 +187,16 @@ class TestTransactions(unittest.TestCase):
         self.assertEqual(session.state, 'WRITE_VERIFIED')
         self.assertEqual(session.journal['readback'], V110.hex())
 
+    def test_open_gate_writes_110_from_112_and_113(self):
+        for version, label in ((firmware_reset.V112, '1.12'),
+                               (firmware_reset.V113, '1.13')):
+            camera = FakeFileCamera(version)
+            session = firmware_reset.open_gate(camera, self._guard(camera), IDENTITY, self.root)
+            self.assertEqual(camera.writes, [(DAT4, V110)], label)
+            self.assertEqual(session.state, 'WRITE_VERIFIED', label)
+            self.assertEqual(session.payload['version'], label)
+            self.assertEqual(session.payload['target_version'], '1.10')
+
     def test_open_gate_records_the_original_bytes_before_writing(self):
         camera = FakeFileCamera(V111)
         session = firmware_reset.open_gate(camera, self._guard(camera), IDENTITY, self.root)
@@ -192,6 +221,13 @@ class TestTransactions(unittest.TestCase):
         session = firmware_reset.close_gate(camera, self._guard(camera), IDENTITY, self.root)
         self.assertEqual(camera.writes, [(DAT4, V111)])
         self.assertEqual(session.state, 'WRITE_VERIFIED')
+
+    def test_close_gate_refuses_112_and_113(self):
+        for version in (firmware_reset.V112, firmware_reset.V113):
+            camera = FakeFileCamera(version)
+            with self.assertRaises(ValueError):
+                firmware_reset.close_gate(camera, self._guard(camera), IDENTITY, self.root)
+            self.assertEqual(camera.writes, [])
 
     def test_a_readback_that_disagrees_fails_the_transaction(self):
         camera = FakeFileCamera(V111, scripted_reads=[V111, V111, b'\x00\x07'])
@@ -233,6 +269,18 @@ class TestReceiptAt110(unittest.TestCase):
         path = usbdev.load_current_receipt(root=self.root,
                                            identity_check=firmware_reset.check_identity)
         self.assertIsNotNone(path)
+
+    def test_112_and_113_receipts_are_usable_by_the_rollback_tab(self):
+        for firmware in ('1.12', '1.13'):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                usbdev.save_receipt(dict(IDENTITY, firmware=firmware), {'bus': 1, 'ports': [2]},
+                                    root=root)
+                with self.assertRaises(ValueError):
+                    usbdev.load_current_receipt(root=root)
+                path = usbdev.load_current_receipt(
+                    root=root, identity_check=firmware_reset.check_identity)
+                self.assertIsNotNone(path, firmware)
 
 
 if __name__ == '__main__':

@@ -430,6 +430,8 @@ class App:
         ttk.Label(warn, justify='left', wraplength=900, text=(
             '这一步不改固件内容，只改相机自己报告的版本号（/setting/updater/dat4，2 个字节）。\n'
             '· 官方更新器只肯刷"包版本高于机身自报版本"的相机。把机身写成 1.10，原厂 1.11 更新包就又能装了。\n'
+            '· 支持机身自报 1.11 / 1.12 / 1.13：都先写成 1.10，再刷原厂 1.11 更新包；'
+            '1.12 / 1.13 刷完即降级到 1.11。\n'
             '· 更新包会把固件分区换回原厂——T06R1 悬浮菜单和其它分区改动就此消失。\n'
             '· A9 上已实机验证：更新跑完后更新器自己会把版本号写回包版本（6.00），不需要手动改回来。\n'
             '· A7R4A 上还有两点尚未实机验证：服务模式 FileControl 能否读写 dat4；'
@@ -472,7 +474,7 @@ class App:
             '1. 点「写入 1.10」，等日志出现「事务结果：WRITE_VERIFIED」。\n'
             '2. 正常关机，拔掉 USB，取下电池等约 10 秒，再装回开机。\n'
             '3. 相机菜单 → 设置 → 版本：确认显示的是 1.10。\n'
-            '   如果仍然显示 1.11，说明没写进去——回来点「读取版本」看 dat4 的实际值，不要直接去更新。\n'
+            '   如果仍然显示原来的版本（1.11/1.12/1.13），说明没写进去——回来点「读取版本」看 dat4 的实际值，不要直接去更新。\n'
             '4. 把相机的驱动换回 Windows 自带的「USB 大容量存储设备」（官方更新程序认不出 libusb）：\n'
             '   设备管理器 → 展开「libusb-win32 devices」→ 右键 ILCE-7RM4A → 更新驱动程序\n'
             '   → 浏览我的电脑以查找驱动程序 → 让我从计算机上的可用驱动程序列表中选取\n'
@@ -480,7 +482,7 @@ class App:
             '   资源管理器里重新出现存储卡，就说明换回来了。\n'
             '5. 用 USB 线把相机连到电脑（连接模式选「大容量存储」），运行原厂 1.11 更新程序，按提示走完。\n'
             '   （官方 1.11 更新包不在本工具内，请使用你自备的原厂更新程序。）\n'
-            '6. 更新结束后相机自报版本应回到 1.11，T06R1 等分区改动随之消失。\n\n'
+            '6. 更新结束后相机自报版本应回到 1.11（原本 1.12/1.13 即降级到 1.11），T06R1 等分区改动随之消失。\n\n'
             '关于设置：更新脚本可能覆盖 /setting 下的配置；如果更新后发现某项目仍非原厂，'
             '请按原厂更新流程重新核对。'
         )).pack(anchor='w', padx=10, pady=8)
@@ -495,8 +497,10 @@ class App:
         busy = self.busy
         value = self.reset_value
         self.reset_status_btn.configure(state=normal(not busy))
-        self.reset_open_btn.configure(state=normal(not busy and value == firmware_reset.V111))
-        self.reset_close_btn.configure(state=normal(not busy and value == firmware_reset.V110))
+        self.reset_open_btn.configure(
+            state=normal(not busy and firmware_reset.can_open_gate(value)))
+        self.reset_close_btn.configure(
+            state=normal(not busy and firmware_reset.can_close_gate(value)))
 
     def _reset_connect(self, work):
         """Relaxed identity: this tab must reach a body it has just set to 1.10."""
@@ -524,14 +528,19 @@ class App:
         self._background(work, self._reset_done)
 
     def on_reset_open(self) -> None:
-        if self.busy or self.reset_value != firmware_reset.V111:
+        if self.busy or not firmware_reset.can_open_gate(self.reset_value):
             return
+        current = firmware_reset.describe(self.reset_value)
+        downgrade = ''
+        if self.reset_value in (firmware_reset.V112, firmware_reset.V113):
+            downgrade = f'· 当前机身自报 {current}，刷完原厂 1.11 更新包即降级到 1.11\n'
         if not messagebox.askyesno(
                 '把机身版本改成 1.10',
-                '会把相机自报的固件版本由 1.11 改成 1.10。\n\n'
+                f'会把相机自报的固件版本由 {current} 改成 1.10。\n\n'
                 '· 固件内容不变，只改版本号\n'
                 '· 改完相机菜单里的版本会显示 1.10\n'
                 '· 之后必须用原厂 1.11 更新包刷一次，否则版本号会一直停在 1.10\n'
+                f'{downgrade}'
                 '· 刷完版本号应由更新器自动写回 1.11（A9 已验证，A7R4A 尚未实机验证）\n\n确定继续吗？',
                 default='no'):
             return
@@ -546,7 +555,7 @@ class App:
         self._background(work, self._reset_done)
 
     def on_reset_close(self) -> None:
-        if self.busy or self.reset_value != firmware_reset.V110:
+        if self.busy or not firmware_reset.can_close_gate(self.reset_value):
             return
         if not messagebox.askyesno(
                 '把机身版本改回 1.11',
@@ -595,6 +604,11 @@ class App:
             self.reset_status_var.set(
                 '当前机身自报版本 1.11（dat4 = 11 01）：这是原厂状态。'
                 '要整机回退，可以把它改成 1.10，再用原厂 1.11 更新包刷一次。')
+        elif value in (firmware_reset.V112, firmware_reset.V113):
+            version = firmware_reset.describe(value)
+            self.reset_status_var.set(
+                f'当前机身自报版本 {version}（dat4 = {value.hex(" ")}）：'
+                '可以把它改成 1.10，再用原厂 1.11 更新包降级到 1.11。')
         elif value == firmware_reset.V110:
             self.reset_status_var.set(
                 '当前机身自报版本 1.10（dat4 = 10 01）：更新门已打开。'
@@ -602,7 +616,7 @@ class App:
         else:
             self.reset_status_var.set(
                 f'当前 dat4 = {value.hex()}（版本 {firmware_reset.describe(value)}）：'
-                '既不是原厂的 1.11 也不是 1.10，这个工具不处理这种状态，不会做任何写入。')
+                '不是 1.10–1.13 中支持的状态，这个工具不处理这种状态，不会做任何写入。')
 
 
 def main() -> int:

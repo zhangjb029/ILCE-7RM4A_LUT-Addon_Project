@@ -114,6 +114,10 @@ BOOTSTRAP_PATH = '/tmp/autoexec.sh'
 BOOT_TAR_PATH = '/tmp/a6400-film-boot-v15.tar'
 TARGET_PATHS = (HOOK_CAMERA_PATH, BOOTSTRAP_PATH, BOOT_TAR_PATH)
 
+# `/tmp` and `/etc` are both mount points of /dev/nflasha10 (the vfat root),
+# so `/tmp/a6400-autoexec.so` and `/etc/a6400-autoexec.so` are two names for
+# the same file. Only when the /etc hook is absent does a file at this path
+# mean a pre-V3.6 hook installed at /tmp.
 LEGACY_HOOK_PATH = '/tmp/a6400-autoexec.so'
 RUNTIME_LOG_PATHS = ('/tmp/a6400-hook-err.log', '/tmp/a6400-ui-hang.log')
 LEGACY_PATHS = frozenset({
@@ -901,11 +905,24 @@ def classify_diag(sections: dict) -> dict:
     preload_hook = HOOK_CAMERA_PATH in entries
     preload_other = [entry for entry in entries if entry != HOOK_CAMERA_PATH]
     extras_names = sorted(extras_tmp)
-    legacy = sorted(name for name in extras_names if _is_legacy(name))
+    hook_exists = bool(present.get(HOOK_CAMERA_PATH)) or HOOK_CAMERA_PATH in listed
+    # `/etc` and `/tmp` are two mount points of /dev/nflasha10: when the hook
+    # exists at /etc/a6400-autoexec.so, the `/tmp/a6400-*` glob necessarily
+    # lists the very same file as /tmp/a6400-autoexec.so. That is an alias,
+    # not a legacy hook. With no /etc hook, a file there is still legacy.
+    alias_names = ({LEGACY_HOOK_PATH}
+                   if hook_exists and LEGACY_HOOK_PATH in extras_tmp else set())
+    legacy = sorted(
+        name for name in extras_names
+        if _is_legacy(name) and name not in alias_names)
     runtime_logs = sorted(name for name in extras_names if name in RUNTIME_LOG_PATHS)
     unexpected = sorted(
         name for name in extras_names
-        if name not in legacy and name not in runtime_logs)
+        if name not in legacy and name not in runtime_logs and name not in alias_names)
+    alias_notes = []
+    if alias_names:
+        alias_notes.append(
+            f'{LEGACY_HOOK_PATH} 是 {HOOK_CAMERA_PATH} 经 /tmp 挂载别名看到的同一文件，不算旧插件文件')
 
     base = {
         'state': UNKNOWN,
@@ -927,7 +944,7 @@ def classify_diag(sections: dict) -> dict:
         base['state'] = state
         base['label'] = STATE_LABELS[state]
         base['reasons'] = list(reasons)
-        base['notes'] = list(notes or [])
+        base['notes'] = alias_notes + list(notes or [])
         return base
 
     if problems:

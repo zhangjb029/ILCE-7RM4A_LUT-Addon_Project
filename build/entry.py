@@ -49,10 +49,14 @@ def selfcheck() -> int:
     print('libusb backend:', backend)
 
     if (firmware_reset.describe(firmware_reset.V111) != '1.11'
-            or firmware_reset.describe(firmware_reset.V110) != '1.10'):
+            or firmware_reset.describe(firmware_reset.V112) != '1.12'
+            or firmware_reset.describe(firmware_reset.V113) != '1.13'
+            or firmware_reset.describe(firmware_reset.V110) != '1.10'
+            or not firmware_reset.can_open_gate(firmware_reset.V112)
+            or not firmware_reset.can_open_gate(firmware_reset.V113)):
         print('RESET_UNEXPECTED: dat4 encoding')
         return 4
-    print('force rollback: dat4 1.11 <-> 1.10')
+    print('force rollback: dat4 1.11/1.12/1.13 -> 1.10, close -> 1.11')
 
     # Classifier sanity: an empty report must never look deployable.
     if t06r1_deploy.classify_diag({})['state'] != t06r1_deploy.UNKNOWN:
