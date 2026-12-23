@@ -16,6 +16,14 @@
 - 冻结包内的《T06R1-README.md》记录的是打包时状态：test05 已实机验收，**test06 实机状态 NOT_RUN**。2026-12-23 用户报告 T06R1 已通过实机验收；这是用户报告，不等同于本工具对每一项的逐项复测。
 - 「强制回退」页的机制与 A9 工具的最后一个选项卡同源：写 `dat4` → 跑原厂更新包 → 更新器把版本写回包版本。A9 上已实机验证；**在 A7R4A 上有两点尚未实机验证**：服务模式 FileControl 能否读写 `dat4`，以及原厂 1.11 更新跑完后是否自动把版本写回 1.11。
 - 本工具只支持 **ILCE-7RM4A / 固件 1.11**。其它机型或版本会在连接身份检查时被拒绝。
+- 本工具只支持 **ILCE-7RM4A / 固件 1.11**。其它机型或版本会在连接身份检查时被拒绝。
+- 本工具只支持 **ILCE-7RM4A / 固件 1.11**。其它机型或版本会在连接身份检查时被拒绝。
+- 如果你的设备版本是1.12/1.13，请你使用强制回退功能把版本号写成1.10后更新1.11版本的固件包，再刷入本插件
+- 如果你的设备版本是1.12/1.13，请你使用强制回退功能把版本号写成1.10后更新1.11版本的固件包，再刷入本插件
+- 如果你的设备版本是1.12/1.13，请你使用强制回退功能把版本号写成1.10后更新1.11版本的固件包，再刷入本插件
+- 1.11版本固件更新包下载链接如下
+- Windows https://di.update.sony.net/NEX/xve6527e26/Update_ILCE7RM4AV111.exe
+- MacOS https://di.update.sony.net/NEX/xve6527e26/Update_ILCE7RM4AV111.dmg
 - 安装会写入 `/etc/ld.so.preload`、`/etc/a6400-autoexec.so`、`/tmp/autoexec.sh`、`/tmp/a6400-film-boot-v15.tar`，并删除 `/tmp/disable_hook`。首次触摸后的 LUT 初始化可能写入外观表，卸载不会自动撤销这些变化。
 - 诊断只检查 `/etc/ld.so.preload`、三个目标文件、`/tmp/a6400-*`、`/tmp/a6400-hook-err.log`、`/tmp/a6400-ui-hang.log` 等；**不检查** `/mnt/disable_hook`、`/mnt/disable.txt`、`/tmp/disable_hook`、`/tmp_bt/r4a-v81.DISABLE`。若曾人为禁用插件，请先停止并保留现状。
 
