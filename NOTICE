@@ -1,0 +1,42 @@
+Third-party components bundled in src/vendor/
+==============================================
+
+
+pmca — Sony-PMCA-RE by ma1co
+  https://github.com/ma1co/Sony-PMCA-RE
+  License: MIT
+  Only the usb/, util/ and backup/ subpackages are included.
+
+pyusb
+  https://github.com/pyusb/pyusb
+  License: BSD (see src/vendor/usb/LICENSE if present, otherwise upstream)
+
+libusb-1.0 (libusb_package)
+  https://libusb.info/
+  License: LGPL-2.1 — bundled as a shared library (src/vendor/libusb_package/libusb-1.0.dll)
+  and loaded at runtime via ctypes, not statically linked. Source:
+  https://github.com/libusb/libusb
+
+importlib_resources
+  https://github.com/python/importlib_resources
+  License: Apache-2.0
+
+Cryptodome (shim only)
+  pmca imports Cryptodome.Hash.SHA256 and calls SHA256.new(data).digest().
+  src/vendor/Cryptodome/ is a three-file stand-in implemented with hashlib,
+  not the pycryptodomex distribution. pycryptodomex itself is not bundled.
+
+Frozen T06R1 deployment package
+===============================
+
+src/data/t06r1/ contains the frozen A7R4A FW 1.11 T06R1 deployment package
+(InstallerR1, package_id 2142f061b68cefdc): a6400_win_deploy.exe, hook-stub.bin,
+libusb0.dll, wdi-simple.exe, and local-boot-package/ (bootstrap-local.sh,
+manifest.json, persistent/a6400-film-boot-v15.tar), plus T06R1-README.md and
+T06R1-恢复说明.md. The files are pinned by SHA256 in src/data/t06r1/assets.json
+and checked by the tool before every deployment. The A6400 Extra Menu project
+and any third-party components inside the frozen package remain under their
+own authors' terms; nothing in this repository's MIT license replaces them.
+
+Sony, ILCE-7RM4A and related marks are trademarks of Sony Group Corporation.
+This project is not affiliated with or endorsed by Sony.

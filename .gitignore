@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+dist/
+build/output/
+build/work/
+build/work-*/
+*_receipt.json
+runtime-config.json
+sessions/
+*.exe
+# The frozen T06R1 installer and driver helper are part of the shipped assets.
+!src/data/t06r1/*.exe
+.pytest_cache/
+.superpowers/
+.remember/
+dist-debug/
+.venv-ci/
+dist-ci/
+build/r4atool/
+build/entry-*
+selfcheck.txt

@@ -1,0 +1,61 @@
+{
+  "package_id": "2142f061b68cefdc",
+  "edition": "A7R4A-FW1.11-V81Overlay-test06-20261223",
+  "built_utc": "2026-12-23T10:45:29Z",
+  "target_firmware": "ILCE-7RM4A FW 1.11",
+  "bootstrap_sha256": "a3fe542165c968f2797288d0fb24a4ccecba10fe8dd52afa09029e3de1d3d73e",
+  "boot_tar_sha256": "79080a52f631e0cf26703f05db693a4cca4eba45902320fdd09c7b76d817cb03",
+  "boot_tar_bytes": 593920,
+  "extra_persistent_files": [],
+  "artifacts": [
+    {
+      "dest": "prepare.sh",
+      "mode": 493,
+      "role": "script",
+      "size": 3160,
+      "sha256": "2ec7da2e874ea9dcc0192ec3aabd39eea2c0d01ec8057ae2f43701d012d3d857"
+    },
+    {
+      "dest": "r4a-check-persist.req",
+      "mode": 420,
+      "role": "request",
+      "size": 516,
+      "sha256": "46e9e7fb139a4995a5d65ca08a8ffb77bb2407109288ac4578ba3406d34e6640"
+    },
+    {
+      "dest": "r4a-install-persist.req",
+      "mode": 420,
+      "role": "request",
+      "size": 516,
+      "sha256": "f2bd6b08d4b0bec43e6713e296515abb4b8609df90bf324cecfc2d6a02959d79"
+    },
+    {
+      "dest": "r4a-remove-persist.req",
+      "mode": 420,
+      "role": "request",
+      "size": 516,
+      "sha256": "0e9abd586e8096b883f170c6176e0c4a7ce07460b538c7efbadd705da1f0e014"
+    },
+    {
+      "dest": "r4a-v81-overlay-guard.elf",
+      "mode": 493,
+      "role": "guard",
+      "size": 68360,
+      "sha256": "08e869c0cea85ad1d88b8437f276231ffaf071fe431d6554049fc513dbad3b28"
+    },
+    {
+      "dest": "r4a-v81-overlay.so",
+      "mode": 493,
+      "role": "component",
+      "size": 503732,
+      "sha256": "062135a15bc63772082562c794f53254bcb47fb5b6728f200bf6118a5c17978c"
+    },
+    {
+      "dest": "runtime-start.sh",
+      "mode": 493,
+      "role": "script",
+      "size": 6463,
+      "sha256": "84669d847855dd99c59f53c3cce8c09fa8d170651de99e8f2a01dfebe4d1e2d8"
+    }
+  ]
+}

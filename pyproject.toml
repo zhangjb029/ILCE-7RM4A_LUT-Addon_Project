@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "r4atool"
+version = "1.0.0"
+description = "Deploy the T06R1 five-page overlay menu to the Sony ILCE-7RM4A (firmware 1.11) and reset the reported firmware version"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
