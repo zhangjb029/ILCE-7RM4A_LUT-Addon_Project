@@ -16,6 +16,7 @@ sessions/
 dist-debug/
 .venv-ci/
 dist-ci/
+release-out-*/
 build/r4atool/
 build/entry-*
 selfcheck.txt
