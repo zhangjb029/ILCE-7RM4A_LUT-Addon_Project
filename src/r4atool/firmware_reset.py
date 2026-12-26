@@ -6,8 +6,8 @@ source. The official updater refuses a package unless the body's version is
 lower than the package's, so writing 1.10 there makes the stock 1.11 package
 installable again — on a body reporting 1.11, 1.12 or 1.13 (on 1.12/1.13 that
 downgrades it to 1.11). That reinstall replaces nflasha15/3/5/7 with factory code,
-which is the only way to undo a partition-level change (the T06R1 overlay and
-any saved look table) without shipping an image.
+which is the only way to undo a partition-level change (the T09 overlay, its
+Addon and any saved look table) without shipping an image.
 
 Evidence levels for ILCE-7RM4A, kept separate on purpose:
 

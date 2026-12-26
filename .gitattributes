@@ -1,5 +1,5 @@
 # Release identities include exact line endings; never normalize pinned files.
-src/data/t06r1/** -text -diff
+src/data/t09/** -text -diff
 src/r4atool/usbdev.py -text
 *.bin binary
 *.dll binary

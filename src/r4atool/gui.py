@@ -1,6 +1,6 @@
-"""Two-tab window: deploy T06R1, and the force-rollback (dat4) tab.
+"""Two-tab window: deploy T09, and the force-rollback (dat4) tab.
 
-Tab 1 wraps the frozen T06R1 installer. All camera work happens in a worker
+Tab 1 wraps the frozen T09 installer. All camera work happens in a worker
 thread; the UI only reads results back on the main thread through a queue.
 Deploy is gated on the diagnostic report: only a body the report shows as clean
 stock gets an enabled deploy button. Rollback is a fixed-list cleanup and is
@@ -16,8 +16,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from . import __version__
-from . import errors, firmware_reset, journal, t06r1_deploy, usbdev
-from .t06r1_deploy import STATE_LABELS, STOCK, CURRENT
+from . import errors, firmware_reset, journal, t09_deploy, usbdev
+from .t09_deploy import STATE_LABELS, STOCK, CURRENT
 
 
 class App:
@@ -93,7 +93,7 @@ class App:
         self.notebook.pack(fill='both', expand=True, padx=10, pady=(8, 0))
         self.tab_deploy = ttk.Frame(self.notebook)
         self.tab_reset = ttk.Frame(self.notebook)
-        self.notebook.add(self.tab_deploy, text='部署 T06R1')
+        self.notebook.add(self.tab_deploy, text='部署 T09')
         self.notebook.add(self.tab_reset, text='强制回退')
 
         body_deploy = self._scroll_body(self.tab_deploy)
@@ -138,28 +138,31 @@ class App:
             widget = getattr(widget, 'master', None)
         return None
 
-    # -- tab 1: deploy T06R1 ----------------------------------------------
+    # -- tab 1: deploy T09 ------------------------------------------------
     def _build_deploy_tab(self, parent) -> None:
         warn = ttk.LabelFrame(parent, text='使用前必读')
         warn.pack(fill='x', padx=10, pady=8)
         ttk.Label(warn, justify='left', wraplength=900, text=(
-            f'本页封装 A7R4A FW1.11 的 T06R1 五页悬浮菜单部署包'
-            f'（package_id {t06r1_deploy.PACKAGE_ID}，{t06r1_deploy.INSTALLER_REVISION}）。\n'
+            f'本页封装 A7R4A FW1.11 的 T09 六页悬浮菜单 + Addon 加载入口部署包（test09-Compat，'
+            f'package_id {t09_deploy.PACKAGE_ID}，{t09_deploy.INSTALLER_REVISION}）。\n'
             '· 只支持 ILCE-7RM4A 固件 1.11。先确认相机系统信息里的型号和版本。\n'
             '· 安装前先做只读诊断。只有诊断显示「原厂干净，可部署」才允许部署；其它状态一律不覆盖安装。\n'
             '· 安装会写入 /etc/ld.so.preload、/etc/a6400-autoexec.so、/tmp/autoexec.sh、'
-            '/tmp/a6400-film-boot-v15.tar，并删除 /tmp/disable_hook。\n'
+            '/tmp/a6400-film-boot-v15.tar，并删除 /tmp/disable_hook。升级安装时安装器会把旧文件另存为 '
+            '*.pre-v3c-backup（卸载时一并清理）。\n'
             '· 首次触摸后的 LUT 初始化可能自动恢复既有历史及未完成事务，涉及外观表写入，不能当成只读测试；'
             '卸载也不会自动撤销这些变化。\n'
+            '· 已知取景限制：滤镜只影响 JPEG 成片，实时取景不随滤镜变化；请用 JPEG 成片核对。\n'
+            '· test09 默认不再禁用 LUT 内核模块：是否开启由你手动决定，开启前请先读《T09-恢复说明.md》。\n'
             '· 诊断未检查 /tmp/disable_hook、/mnt/disable_hook、/mnt/disable.txt；'
             '若你曾人为禁用插件，请先停止并保留现状。\n'
-            '· 失败时不要重复安装；保留窗口日志与 sessions 目录，按随包《T06R1-恢复说明.md》处理。'
+            '· 失败或出现崩溃、反复重启时不要重复安装；保留窗口日志与 sessions 目录，按随包《T09-恢复说明.md》处理。'
         )).pack(anchor='w', padx=10, pady=8)
 
         verify = ttk.LabelFrame(parent, text='① 校验安装包（离线，不连接相机）')
         verify.pack(fill='x', padx=10, pady=8)
         self.verify_var = tk.StringVar(
-            value='尚未校验。点下面的按钮校验内置 T06R1 安装包并运行离线冒烟测试。')
+            value='尚未校验。点下面的按钮校验内置 T09 安装包并运行离线冒烟测试。')
         ttk.Label(verify, textvariable=self.verify_var, wraplength=900,
                   justify='left').pack(anchor='w', padx=10, pady=(8, 4))
         self.verify_btn = ttk.Button(verify, text='校验安装包', command=self.on_verify_assets)
@@ -177,7 +180,7 @@ class App:
         self.diag_btn = ttk.Button(diag, text='只读诊断', command=self.on_diag)
         self.diag_btn.pack(anchor='w', padx=10, pady=(0, 10))
 
-        deploy = ttk.LabelFrame(parent, text='③ 部署 T06R1（会写入相机）')
+        deploy = ttk.LabelFrame(parent, text='③ 部署 T09（会写入相机）')
         deploy.pack(fill='x', padx=10, pady=8)
         self.deploy_var = tk.StringVar(
             value='需要先校验安装包并完成只读诊断，且状态为「原厂干净，可部署」。')
@@ -188,7 +191,7 @@ class App:
             deploy, variable=self.auto_driver_var,
             text='自动安装/绑定 libusb-win32 驱动（需要管理员权限；默认关闭，自己装过驱动就不用勾）',
         ).pack(anchor='w', padx=10, pady=(0, 4))
-        self.deploy_btn = ttk.Button(deploy, text='部署 T06R1', command=self.on_deploy)
+        self.deploy_btn = ttk.Button(deploy, text='部署 T09', command=self.on_deploy)
         self.deploy_btn.pack(anchor='w', padx=10, pady=(0, 10))
 
         rollback = ttk.LabelFrame(parent, text='④ 卸载 / 回退')
@@ -198,31 +201,34 @@ class App:
         ttk.Label(rollback, textvariable=self.rollback_var, wraplength=900,
                   justify='left').pack(anchor='w', padx=10, pady=(8, 4))
         ttk.Label(rollback, justify='left', wraplength=900, text=(
-            '正常卸载前先在相机菜单里把滤镜选回 OFF 并 Save（悬浮菜单第 2 页），'
+            '正常卸载前先在悬浮菜单第 2 页把 LUT 滤镜选回 OFF 并 Save，'
             '再拍摄 JPEG 确认成片恢复原厂基线；若已出现崩溃或触摸异常，不要反复触发，'
-            '按《T06R1-恢复说明.md》处理。卸载不会恢复已保存的外观表。'
+            '按《T09-恢复说明.md》处理。卸载不会恢复已保存的外观表。'
         )).pack(anchor='w', padx=10, pady=(0, 4))
-        self.rollback_btn = ttk.Button(rollback, text='卸载 / 回退 T06R1', command=self.on_rollback)
+        self.rollback_btn = ttk.Button(rollback, text='卸载 / 回退 T09', command=self.on_rollback)
         self.rollback_btn.pack(anchor='w', padx=10, pady=(0, 10))
 
         guide = ttk.LabelFrame(parent, text='⑤ 之后怎么做')
         guide.pack(fill='x', padx=10, pady=8)
         ttk.Label(guide, justify='left', wraplength=900, text=(
-            '1. 点「校验安装包」，等日志出现「内置 T06R1 资源校验通过」和「离线冒烟测试通过」。\n'
+            '1. 点「校验安装包」，等日志出现「内置 T09 资源校验通过」和「离线冒烟测试通过」。\n'
             '2. 相机设为「大容量存储」、USB LUN「多重」、蓝牙开、触控开；连接 USB，点「只读诊断」。\n'
-            '3. 只有诊断显示「原厂干净，可部署」时，「部署 T06R1」按钮才会启用。\n'
-            '4. 点「部署 T06R1」，等待日志出现 '
-            f'V3_CLITE_DEPLOY_OK package={t06r1_deploy.PACKAGE_ID} 且退出码 0。\n'
-            '   失败时不要重复安装：保留日志和 sessions 目录，按《T06R1-恢复说明.md》处理。\n'
+            '3. 只有诊断显示「原厂干净，可部署」时，「部署 T09」按钮才会启用。\n'
+            '4. 点「部署 T09」，等待日志出现 '
+            f'V3_CLITE_DEPLOY_OK package={t09_deploy.PACKAGE_ID} 且退出码 0。\n'
+            '   失败时不要重复安装：保留日志和 sessions 目录，按《T09-恢复说明.md》处理。\n'
             '5. 部署成功后拔 USB，保持蓝牙开、触控开，正常关机、取电池等 10 秒，再装回开机。\n'
             '6. 开机后等系统进入取景 HUD（约 5–10 秒），在屏幕上做一次自然触摸并松开'
-            '（任意非按钮区域即可）。\n'
-            '7. 按住 MENU + AEL 约 1–2 秒召出悬浮层；Previous/Next 翻五页，Close 或 60 秒倒计时关闭。\n'
-            '   第 1 页：快门声页（声音显示不可用、原生 MENU 触控 ON/OFF）；'
-            '第 2 页：滤镜选择 / Save / Cancel；\n'
-            '   第 3 页：已保存参数（只读）；第 4 页 Tone 调参；第 5 页 Curve 调参。\n'
+            '（任意非按钮区域即可）——这一步触发一次性装载。\n'
+            '7. 按住 MENU + AEL 约 1–2 秒召出悬浮层；Previous/Next 翻六页，Close 或 60 秒倒计时关闭。\n'
+            '   第 1 页：快门声 + Load Addon 入口（默认不加载，点击后才在后台校验并加载 Addon）；'
+            '第 2 页：LUT Filter（选择 / Save / Cancel）；\n'
+            '   第 3 页：已保存参数（只读）；第 4 页 Tone 调参；第 5 页 Curve 调参；'
+            '第 6 页 Addon Debug（只读）。\n'
             '8. 已知取景限制：滤镜只影响 JPEG 成片，实时取景不随滤镜变化；请用 JPEG 成片核对。\n'
-            '9. 想恢复原厂：先按「④ 卸载 / 回退」卸载，再关机取电池 10 秒重启；'
+            '9. 已知现场问题（用户报告，根因未定案）：Load Addon、Addon Tab7、LUT 内核模块有崩溃或重启报告，'
+            '首次点击前请先读《T09-README.md》的已知边界；出现崩溃立即停止，不要反复重试。\n'
+            '10. 想恢复原厂：先按「④ 卸载 / 回退」卸载，再关机取电池 10 秒重启；'
             '需要整机恢复原厂固件时，用「强制回退」页把机身版本写成 1.10，再跑原厂 1.11 更新包。'
         )).pack(anchor='w', padx=10, pady=8)
 
@@ -236,9 +242,9 @@ class App:
         self.verify_btn.configure(state=normal(idle))
         self.diag_btn.configure(state=normal(idle and assets_ok))
         self.deploy_btn.configure(
-            state=normal(idle and assets_ok and t06r1_deploy.can_deploy(state)))
+            state=normal(idle and assets_ok and t09_deploy.can_deploy(state)))
         self.rollback_btn.configure(
-            state=normal(idle and assets_ok and t06r1_deploy.can_rollback(state)))
+            state=normal(idle and assets_ok and t09_deploy.can_rollback(state)))
         self._refresh_reset()
 
     def on_verify_assets(self) -> None:
@@ -247,18 +253,18 @@ class App:
         self._set_busy(True)
         self.assets = None
         self.assets_error = None
-        self.verify_var.set('正在校验内置 T06R1 安装包…')
+        self.verify_var.set('正在校验内置 T09 安装包…')
 
         def work():
-            self._post(self.log, '正在校验内置 T06R1 安装包（离线）…')
-            summary = t06r1_deploy.verify_assets()
+            self._post(self.log, '正在校验内置 T09 安装包（离线）…')
+            summary = t09_deploy.verify_assets()
             self._post(self.log, (
-                f'内置 T06R1 资源校验通过：{summary["files"]} 个文件，{summary["bytes"]} 字节，'
+                f'内置 T09 资源校验通过：{summary["files"]} 个文件，{summary["bytes"]} 字节，'
                 f'安装器 sha256 {summary["installer_sha256"][:12]}…'))
             self._post(self.log, '正在运行安装器离线冒烟测试（不连接相机）…')
-            result = t06r1_deploy.run_smoke()
+            result = t09_deploy.run_smoke()
             if not result.ok:
-                raise t06r1_deploy.failure_error(result)
+                raise t09_deploy.failure_error(result)
             return summary, result
 
         self._background(work, self._verify_done)
@@ -291,10 +297,10 @@ class App:
 
         def work():
             self._post(self.log, '正在连接相机做只读诊断（不会写入机身）…')
-            result = t06r1_deploy.run_installer(
+            result = t09_deploy.run_installer(
                 'diag', progress=self._menu_progress, auto_driver=auto)
             if not result.ok:
-                raise t06r1_deploy.failure_error(result)
+                raise t09_deploy.failure_error(result)
             return result
 
         self._background(work, self._diag_done)
@@ -307,7 +313,7 @@ class App:
             self.log(errors.user_message(error))
             return
         self.diag = result.diag
-        text = t06r1_deploy.summary_text(result.diag) if result.diag else '诊断报告无法解析'
+        text = t09_deploy.summary_text(result.diag) if result.diag else '诊断报告无法解析'
         if result.report_path is not None:
             text += f'\n诊断报告：{result.report_path}'
         self.diag_var.set(text)
@@ -321,28 +327,29 @@ class App:
         if self.busy or self.assets is None:
             return
         state = self.diag.get('state') if isinstance(self.diag, dict) else None
-        if not t06r1_deploy.can_deploy(state):
+        if not t09_deploy.can_deploy(state):
             return
         if not messagebox.askyesno(
-                '部署 T06R1',
-                '会把 T06R1 五页悬浮菜单部署到相机（写入 /etc/ld.so.preload、'
+                '部署 T09',
+                '会把 T09 六页悬浮菜单 + Addon 加载入口部署到相机（写入 /etc/ld.so.preload、'
                 '/etc/a6400-autoexec.so、/tmp/autoexec.sh、/tmp/a6400-film-boot-v15.tar）。\n\n'
                 '· 只支持 ILCE-7RM4A 固件 1.11，诊断必须为「原厂干净，可部署」\n'
                 '· 首次触摸后的 LUT 初始化可能写入外观表\n'
                 '· 部署后需要关机、取电池 10 秒、重启，再在屏幕上做一次自然触摸并松开\n'
+                '· 已知现场问题（用户报告，根因未定案）：Load Addon、Addon Tab7、LUT 内核模块有崩溃或重启报告\n'
                 '· 失败时不要重复安装；保留日志和 sessions 目录\n\n确定继续吗？',
                 default='no'):
             return
         self._set_busy(True)
-        self.deploy_var.set('正在部署 T06R1…')
+        self.deploy_var.set('正在部署 T09…')
         auto = bool(self.auto_driver_var.get())
 
         def work():
-            self._post(self.log, '开始部署 T06R1（会写入相机）…')
-            result = t06r1_deploy.run_installer(
+            self._post(self.log, '开始部署 T09（会写入相机）…')
+            result = t09_deploy.run_installer(
                 'deploy', progress=self._menu_progress, auto_driver=auto)
             if not result.ok:
-                raise t06r1_deploy.failure_error(result)
+                raise t09_deploy.failure_error(result)
             return result
 
         self._background(work, self._deploy_done)
@@ -354,7 +361,7 @@ class App:
             self.log(errors.user_message(error))
             return
         self.log(
-            f'部署成功：V3_CLITE_DEPLOY_OK package={t06r1_deploy.PACKAGE_ID}'
+            f'部署成功：V3_CLITE_DEPLOY_OK package={t09_deploy.PACKAGE_ID}'
             f'（退出码 {result.exit_code}）')
         if result.session_dir is not None:
             self.log(f'会话目录：{result.session_dir}')
@@ -365,7 +372,7 @@ class App:
         }
         self.deploy_var.set(
             '部署完成。请关机、取电池 10 秒、重启，然后在屏幕上做一次自然触摸并松开，'
-            '再按住 MENU + AEL 召出悬浮层。')
+            '再按住 MENU + AEL 召出六页悬浮层（第 1 页可点 Load Addon 加载 Addon，默认不加载）。')
         self.log(
             '请拔掉 USB，保持蓝牙开、触控开，正常关机、取电池等 10 秒再装回开机；'
             '开机后等约 5–10 秒，在屏幕上做一次自然触摸并松开，然后按住 MENU + AEL 约 1–2 秒召出悬浮层。')
@@ -375,28 +382,29 @@ class App:
         if self.busy or self.assets is None:
             return
         state = self.diag.get('state') if isinstance(self.diag, dict) else None
-        if not t06r1_deploy.can_rollback(state):
+        if not t09_deploy.can_rollback(state):
             return
         if not messagebox.askyesno(
-                '卸载 / 回退 T06R1',
-                '会删除 T06R1 的启动文件和 hook，并清理 /etc/ld.so.preload 中的本插件行。\n\n'
-                '· 若相机还能正常操作：先到悬浮菜单第 2 页把滤镜选回 OFF 并 Save，'
+                '卸载 / 回退 T09',
+                '会删除 T09 的启动文件和 hook，并清理 /etc/ld.so.preload 中的本插件行'
+                '（包括安装器留下的 .pre-v3c-backup 备份）。\n\n'
+                '· 若相机还能正常操作：先到悬浮菜单第 2 页把 LUT 滤镜选回 OFF 并 Save，'
                 '再拍摄 JPEG 确认成片恢复基线\n'
                 '· 卸载不会恢复已写入的外观表；不会还原任意安装前快照\n'
-                '· 若已出现崩溃或触摸异常，不要反复触发故障，按《T06R1-恢复说明.md》处理\n\n'
+                '· 若已出现崩溃或触摸异常，不要反复触发故障，按《T09-恢复说明.md》处理\n\n'
                 '确定继续吗？',
                 default='no'):
             return
         self._set_busy(True)
-        self.rollback_var.set('正在卸载 / 回退 T06R1…')
+        self.rollback_var.set('正在卸载 / 回退 T09…')
         auto = bool(self.auto_driver_var.get())
 
         def work():
-            self._post(self.log, '开始卸载 / 回退 T06R1…')
-            result = t06r1_deploy.run_installer(
+            self._post(self.log, '开始卸载 / 回退 T09…')
+            result = t09_deploy.run_installer(
                 'rollback', progress=self._menu_progress, auto_driver=auto)
             if not result.ok:
-                raise t06r1_deploy.failure_error(result)
+                raise t09_deploy.failure_error(result)
             return result
 
         self._background(work, self._rollback_done)
@@ -432,7 +440,7 @@ class App:
             '· 官方更新器只肯刷"包版本高于机身自报版本"的相机。把机身写成 1.10，原厂 1.11 更新包就又能装了。\n'
             '· 支持机身自报 1.11 / 1.12 / 1.13：都先写成 1.10，再刷原厂 1.11 更新包；'
             '1.12 / 1.13 刷完即降级到 1.11。\n'
-            '· 更新包会把固件分区换回原厂——T06R1 悬浮菜单和其它分区改动就此消失。\n'
+            '· 更新包会把固件分区换回原厂——T09 悬浮菜单、Addon 与其它分区改动就此消失。\n'
             '· A9 上已实机验证：更新跑完后更新器自己会把版本号写回包版本（6.00），不需要手动改回来。\n'
             '· A7R4A 上还有两点尚未实机验证：服务模式 FileControl 能否读写 dat4；'
             '原厂 1.11 更新后是否自动写回 1.11。\n'
@@ -482,7 +490,7 @@ class App:
             '   资源管理器里重新出现存储卡，就说明换回来了。\n'
             '5. 用 USB 线把相机连到电脑（连接模式选「大容量存储」），运行原厂 1.11 更新程序，按提示走完。\n'
             '   （官方 1.11 更新包不在本工具内，请使用你自备的原厂更新程序。）\n'
-            '6. 更新结束后相机自报版本应回到 1.11（原本 1.12/1.13 即降级到 1.11），T06R1 等分区改动随之消失。\n\n'
+            '6. 更新结束后相机自报版本应回到 1.11（原本 1.12/1.13 即降级到 1.11），T09 等分区改动随之消失。\n\n'
             '关于设置：更新脚本可能覆盖 /setting 下的配置；如果更新后发现某项目仍非原厂，'
             '请按原厂更新流程重新核对。'
         )).pack(anchor='w', padx=10, pady=8)

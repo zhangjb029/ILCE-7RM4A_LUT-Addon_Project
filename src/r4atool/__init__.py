@@ -1,4 +1,4 @@
-"""ILCE-7RM4A T06R1 部署工具。"""
+"""ILCE-7RM4A LUT&Addon 部署工具。"""
 import sys
 from pathlib import Path
 
@@ -6,4 +6,4 @@ VENDOR = Path(__file__).resolve().parent.parent / 'vendor'
 if str(VENDOR) not in sys.path:
     sys.path.insert(0, str(VENDOR))
 
-__version__ = '1.0.1'
+__version__ = '1.1.0'

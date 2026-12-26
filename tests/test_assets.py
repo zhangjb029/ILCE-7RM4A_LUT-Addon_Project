@@ -1,4 +1,4 @@
-"""The frozen T06R1 files must match the pins before anything runs."""
+"""The frozen T09 files must match the pins before anything runs."""
 import hashlib
 import json
 import shutil
@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from r4atool import t06r1_deploy as deploy
+from r4atool import t09_deploy as deploy
 
 ROOT = deploy.resource_root()
 
@@ -25,6 +25,7 @@ class TestBundledAssets(unittest.TestCase):
         self.assertEqual(summary['installer_sha256'], deploy.FILE_PINS[deploy.INSTALLER_NAME][1])
         self.assertEqual(summary['component_sha256'], deploy.COMPONENT_SHA256)
         self.assertEqual(summary['guard_sha256'], deploy.GUARD_SHA256)
+        self.assertEqual(summary['addon_sha256'], deploy.ADDON_SHA256)
         self.assertEqual(summary['bootstrap_sha256'], deploy.BOOTSTRAP_SHA256)
         self.assertEqual(summary['boot_tar_sha256'], deploy.BOOT_TAR_SHA256)
 
@@ -72,7 +73,7 @@ class TestBundledAssets(unittest.TestCase):
 class TestTamperedAssets(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self._tmp.name) / 't06r1'
+        self.root = Path(self._tmp.name) / 't09'
         shutil.copytree(ROOT, self.root)
 
     def tearDown(self):
@@ -83,7 +84,7 @@ class TestTamperedAssets(unittest.TestCase):
         target.write_bytes(target.read_bytes() + b'\x00')
         with self.assertRaises(ValueError) as ctx:
             deploy.verify_assets(self.root)
-        self.assertIn('内置 T06R1 资源校验失败', str(ctx.exception))
+        self.assertIn('内置 T09 资源校验失败', str(ctx.exception))
 
     def test_a_missing_file_fails_verification(self):
         (self.root / 'libusb0.dll').unlink()
@@ -121,7 +122,7 @@ class TestTamperedAssets(unittest.TestCase):
         (self.root / deploy.ASSETS_META).unlink()
         with self.assertRaises(ValueError) as ctx:
             deploy.verify_assets(self.root)
-        self.assertIn('内置 T06R1 资源校验失败', str(ctx.exception))
+        self.assertIn('内置 T09 资源校验失败', str(ctx.exception))
 
 
 if __name__ == '__main__':

@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from r4atool import errors, firmware_reset, gui, journal
-from r4atool.t06r1_deploy import (
+from r4atool.t09_deploy import (
     CURRENT, CONFLICT, OTHER, PARTIAL, STOCK, STATE_LABELS, UNKNOWN, InstallerResult,
 )
 
@@ -73,7 +73,7 @@ class TestGui(unittest.TestCase):
             'files': 7,
             'bytes': 100,
             'installer_sha256': '0' * 64,
-            'package_id': '2142f061b68cefdc',
+            'package_id': 'e6a3fd83037ad321',
         }
         self.app._refresh()
 
@@ -84,12 +84,12 @@ class TestGui(unittest.TestCase):
     # -- structure --------------------------------------------------------
     def test_two_tabs_in_order(self):
         self.assertEqual(len(self.app.notebook.tabs()), 2)
-        self.assertEqual(self.app.notebook.tab(0, 'text'), '部署 T06R1')
+        self.assertEqual(self.app.notebook.tab(0, 'text'), '部署 T09')
         self.assertEqual(self.app.notebook.tab(1, 'text'), '强制回退')
 
     def test_window_title_carries_the_version(self):
         self.assertIn('ILCE-7RM4A', self.root.title())
-        self.assertIn('1.0.1', self.root.title())
+        self.assertIn('1.1.0', self.root.title())
 
     def test_both_tabs_scroll(self):
         self.assertEqual(len(self.app._scroll_canvases), 2)
@@ -102,8 +102,9 @@ class TestGui(unittest.TestCase):
 
     def test_deploy_tab_texts(self):
         joined = _widget_texts(self.app.tab_deploy)
-        for needle in ('原厂干净，可部署', 'MENU + AEL', 'T06R1-恢复说明.md',
-                       'V3_CLITE_DEPLOY_OK package=2142f061b68cefdc',
+        for needle in ('原厂干净，可部署', 'MENU + AEL', 'T09-恢复说明.md',
+                       'T09-README.md', 'Load Addon', 'Addon Debug',
+                       'V3_CLITE_DEPLOY_OK package=e6a3fd83037ad321',
                        '大容量存储', 'libusb-win32', '/etc/ld.so.preload',
                        '/tmp/disable_hook', '取电池'):
             self.assertIn(needle, joined, needle)
@@ -163,7 +164,7 @@ class TestGui(unittest.TestCase):
         self.assertIn('WIN_ONECLICK_SMOKE_OK', _log_text(self.app))
 
     def test_verify_done_failure_clears_assets_and_shows_hint(self):
-        self.app._verify_done(None, ValueError('内置 T06R1 资源校验失败：a6400_win_deploy.exe'))
+        self.app._verify_done(None, ValueError('内置 T09 资源校验失败：a6400_win_deploy.exe'))
         self.assertIsNone(self.app.assets)
         self.assertIn('校验失败', self.app.verify_var.get())
         self.assertIn('重新下载', _log_text(self.app))
@@ -227,7 +228,7 @@ class TestGui(unittest.TestCase):
         self.app._deploy_done(result, None)
         self.assertEqual(self.app.diag['state'], CURRENT)
         self.assertIn('MENU + AEL', self.app.deploy_var.get())
-        self.assertIn('V3_CLITE_DEPLOY_OK package=2142f061b68cefdc', _log_text(self.app))
+        self.assertIn('V3_CLITE_DEPLOY_OK package=e6a3fd83037ad321', _log_text(self.app))
         self.assertEqual(str(self.app.deploy_btn['state']), 'disabled')
         self.assertEqual(str(self.app.rollback_btn['state']), 'normal')
 

@@ -1,19 +1,26 @@
 {
-  "package_id": "2142f061b68cefdc",
-  "edition": "A7R4A-FW1.11-V81Overlay-test06-20261223",
-  "built_utc": "2026-12-23T10:45:29Z",
+  "package_id": "e6a3fd83037ad321",
+  "edition": "A7R4A-FW1.11-V81Overlay-test09-Compat-20261225",
+  "built_utc": "2026-12-25T14:44:51Z",
   "target_firmware": "ILCE-7RM4A FW 1.11",
-  "bootstrap_sha256": "a3fe542165c968f2797288d0fb24a4ccecba10fe8dd52afa09029e3de1d3d73e",
-  "boot_tar_sha256": "79080a52f631e0cf26703f05db693a4cca4eba45902320fdd09c7b76d817cb03",
-  "boot_tar_bytes": 593920,
+  "bootstrap_sha256": "08ba5f0e9d62a9f8ab2041bb2e4e54e9622f833cdd4839b20f738f74430adf66",
+  "boot_tar_sha256": "5d3eba13549a0bff2caa5261b82c4cc7ae5c437261ffd551415815c7a9ff9ef1",
+  "boot_tar_bytes": 1341440,
   "extra_persistent_files": [],
   "artifacts": [
+    {
+      "dest": "addon_a7r4a_stage2.so",
+      "mode": 493,
+      "role": "addon-payload",
+      "size": 700304,
+      "sha256": "d60ef177f4a8ba6947e0d0a82c1e1a2d3d63e0f2c639e3cef2e18dd4fb737623"
+    },
     {
       "dest": "prepare.sh",
       "mode": 493,
       "role": "script",
-      "size": 3160,
-      "sha256": "2ec7da2e874ea9dcc0192ec3aabd39eea2c0d01ec8057ae2f43701d012d3d857"
+      "size": 3386,
+      "sha256": "9285be850c291b048d6bd32d1dacd766de1bc6e647d896ba379c322dd44e4c16"
     },
     {
       "dest": "r4a-check-persist.req",
@@ -41,21 +48,21 @@
       "mode": 493,
       "role": "guard",
       "size": 68360,
-      "sha256": "08e869c0cea85ad1d88b8437f276231ffaf071fe431d6554049fc513dbad3b28"
+      "sha256": "7d8db7100e3d16a7ad644885409f47d4b50c89cc849118e922b6ea7fe23b05bd"
     },
     {
       "dest": "r4a-v81-overlay.so",
       "mode": 493,
       "role": "component",
-      "size": 503732,
-      "sha256": "062135a15bc63772082562c794f53254bcb47fb5b6728f200bf6118a5c17978c"
+      "size": 550328,
+      "sha256": "a63e50880104c24b90577ff6b070b57d03c7c39fde8f036534d5ceb04569db9b"
     },
     {
       "dest": "runtime-start.sh",
       "mode": 493,
       "role": "script",
-      "size": 6463,
-      "sha256": "84669d847855dd99c59f53c3cce8c09fa8d170651de99e8f2a01dfebe4d1e2d8"
+      "size": 6576,
+      "sha256": "ab24d3ce50dfaa1e459e14d7ad855a8defe3039d0ffcfefe1cf806c898ae4cad"
     }
   ]
 }

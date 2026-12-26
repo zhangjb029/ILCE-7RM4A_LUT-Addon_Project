@@ -69,7 +69,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='ILCE-7RM4A_T06R1_Project',
+    name='ILCE-7RM4A_LUT&Addon_Project_v1.1.0',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

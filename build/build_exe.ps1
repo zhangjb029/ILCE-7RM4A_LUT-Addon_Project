@@ -18,7 +18,7 @@ if (Test-Path -LiteralPath $OutputDirectory) {
 & $Python -m PyInstaller build/r4atool.spec --clean --noconfirm --distpath $OutputDirectory --workpath $WorkDirectory
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed: $LASTEXITCODE" }
 
-$exe = Join-Path (Join-Path $root $OutputDirectory) 'ILCE-7RM4A_T06R1_Project.exe'
+$exe = Join-Path (Join-Path $root $OutputDirectory) 'ILCE-7RM4A_LUT&Addon_Project_v1.1.0.exe'
 if (-not (Test-Path $exe)) { throw "Build produced no exe at $exe" }
 
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)

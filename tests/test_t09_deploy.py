@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from r4atool import t06r1_deploy as deploy
+from r4atool import t09_deploy as deploy
 
 BOOT_HASH = deploy.BOOTSTRAP_SHA256
 TAR_HASH = deploy.BOOT_TAR_SHA256
@@ -41,8 +41,8 @@ def current_sections(extra_files=(), extra_preload=(), hook_hash=HOOK_HASH,
     preload_lines = ([TARGET] if include_preload else []) + list(extra_preload)
     files_lines = [
         _ls_line(TARGET, 68360),
-        _ls_line(BOOT, 3466),
-        _ls_line(TAR, 593920, '-rw-r--r--'),
+        _ls_line(BOOT, 3470),
+        _ls_line(TAR, 1341440, '-rw-r--r--'),
     ] + [_ls_line(name) for name in extra_files]
     sha_lines = [
         f'{hook_hash}  {TARGET}',
@@ -173,10 +173,26 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(info['unexpected'], [])
         self.assertTrue(any('别名' in note for note in info['notes']), info['notes'])
 
-    def test_conflict_on_backup_file(self):
+    def test_upgrade_backup_files_are_allowed_when_installed(self):
+        # T09's installer copies each existing target to <name>.pre-v3c-backup
+        # before replacing it; an upgrade from test07/test08 leaves these behind.
         sections = current_sections(extra_files=[TAR + '.pre-v3c-backup'])
         info = deploy.classify_diag(sections)
+        self.assertEqual(info['state'], deploy.CURRENT, info['reasons'])
+        self.assertEqual(info['backups'], [TAR + '.pre-v3c-backup'])
+        self.assertEqual(info['legacy'], [])
+        self.assertTrue(any('备份' in note for note in info['notes']), info['notes'])
+
+    def test_backup_file_without_a_complete_install_is_a_conflict(self):
+        sections = stock_sections()
+        sections['FILES']['body'] = '\n'.join([
+            'ls: /etc/a6400-autoexec.so: No such file or directory',
+            'ls: /tmp/autoexec.sh: No such file or directory',
+            _ls_line(TAR + '.pre-v3c-backup', 1234),
+            '__PMCA_RC:1__'])
+        info = deploy.classify_diag(sections)
         self.assertEqual(info['state'], deploy.CONFLICT)
+        self.assertEqual(info['backups'], [TAR + '.pre-v3c-backup'])
 
     def test_conflict_on_unexpected_tmp_file(self):
         sections = current_sections(extra_files=['/tmp/a6400-mystery.bin'])
@@ -270,32 +286,69 @@ class TestRealReports(unittest.TestCase):
                   r'\A7R4A-FW1.11-V81Overlay-test03-20261221-T03-before.txt')
     AFTER = Path(r'F:\固件\analysis\a7r4a_v81_overlay_fw111\delivery'
                  r'\A7R4A-FW1.11-V81Overlay-test01-20261219\after-diag.txt')
+    T06R1 = Path(r'F:\固件\T06R1\a6400-diag-20261223-230521.txt')
+    T09_FIRST = Path(r'F:\固件\T09\a6400-diag-20261226-124043.txt')
+    T09_INSTALLED = Path(r'F:\固件\T09\a6400-diag-20261226-124655.txt')
+    T09_OLD_PACKAGE = Path(
+        r'F:\固件\A7R4A-FW1.11-V81Overlay-test09-Compat-20261225-T09-before.txt')
+    T09_AFTER = Path(
+        r'F:\固件\A7R4A-FW1.11-V81Overlay-test09-Compat-20261225-T09-after.txt')
+    T09_R3_DIAG = Path(r'F:\固件\A7R4A-diag-after3.txt')
+
+    def _info(self, path):
+        sections = deploy.parse_diag_report(path.read_text(encoding='utf-8', errors='replace'))
+        return deploy.classify_diag(sections)
 
     @unittest.skipUnless(BEFORE.is_file(), 'real before-install report not present')
     def test_real_clean_before_report_is_stock(self):
-        sections = deploy.parse_diag_report(self.BEFORE.read_text(encoding='utf-8', errors='replace'))
-        info = deploy.classify_diag(sections)
+        info = self._info(self.BEFORE)
         self.assertEqual(info['state'], deploy.STOCK, info['reasons'])
 
     @unittest.skipUnless(AFTER.is_file(), 'real after-install report not present')
-    def test_real_old_test01_after_report_is_not_current(self):
-        sections = deploy.parse_diag_report(self.AFTER.read_text(encoding='utf-8', errors='replace'))
-        info = deploy.classify_diag(sections)
+    def test_real_old_test01_after_report_is_other(self):
+        info = self._info(self.AFTER)
         self.assertEqual(info['state'], deploy.OTHER, info['reasons'])
         self.assertEqual(info['legacy'], [])
         self.assertEqual(info['unexpected'], [])
 
-    T06R1 = Path(r'F:\固件\T06R1\a6400-diag-20261223-230521.txt')
-
     @unittest.skipUnless(T06R1.is_file(), 'real T06R1 report not present')
-    def test_real_t06r1_installed_report_is_current(self):
-        sections = deploy.parse_diag_report(self.T06R1.read_text(encoding='utf-8', errors='replace'))
-        info = deploy.classify_diag(sections)
-        self.assertEqual(info['state'], deploy.CURRENT, info['reasons'])
+    def test_real_t06r1_report_is_an_older_package(self):
+        info = self._info(self.T06R1)
+        self.assertEqual(info['state'], deploy.OTHER, info['reasons'])
         self.assertEqual(info['legacy'], [])
         self.assertEqual(info['unexpected'], [])
-        self.assertTrue(deploy.can_deploy(deploy.STOCK))
         self.assertFalse(deploy.can_deploy(info['state']))
+
+    @unittest.skipUnless(T09_OLD_PACKAGE.is_file(), 'real T09 pre-upgrade report not present')
+    def test_real_prev_package_report_is_other(self):
+        info = self._info(self.T09_OLD_PACKAGE)
+        self.assertEqual(info['state'], deploy.OTHER, info['reasons'])
+        self.assertEqual(info['legacy'], [])
+
+    @unittest.skipUnless(T09_AFTER.is_file(), 'real T09 after report not present')
+    def test_real_t09_after_report_is_current_with_upgrade_backups(self):
+        info = self._info(self.T09_AFTER)
+        self.assertEqual(info['state'], deploy.CURRENT, info['reasons'])
+        self.assertEqual(info['backups'], sorted([
+            '/tmp/a6400-autoexec.so.pre-v3c-backup',
+            '/tmp/a6400-film-boot-v15.tar.pre-v3c-backup']))
+        self.assertEqual(info['legacy'], [])
+        self.assertEqual(info['unexpected'], [])
+        self.assertTrue(any('备份' in note for note in info['notes']))
+        self.assertTrue(deploy.can_rollback(info['state']))
+        self.assertFalse(deploy.can_deploy(info['state']))
+
+    @unittest.skipUnless(T09_FIRST.is_file(), 'real T09 first diag report not present')
+    def test_real_t09_first_diag_after_install_is_current(self):
+        self.assertEqual(self._info(self.T09_FIRST)['state'], deploy.CURRENT)
+
+    @unittest.skipUnless(T09_INSTALLED.is_file(), 'real T09 installed report not present')
+    def test_real_t09_installed_report_is_current(self):
+        self.assertEqual(self._info(self.T09_INSTALLED)['state'], deploy.CURRENT)
+
+    @unittest.skipUnless(T09_R3_DIAG.is_file(), 'real T09 R3 diag report not present')
+    def test_real_t09_r3_diag_report_is_current(self):
+        self.assertEqual(self._info(self.T09_R3_DIAG)['state'], deploy.CURRENT)
 
 
 class TestBuildArgv(unittest.TestCase):
@@ -413,7 +466,7 @@ class TestRunInstaller(unittest.TestCase):
         self.assertEqual(result.state, deploy.STOCK)
 
     def test_deploy_ok(self):
-        output = 'uploading\nV3_CLITE_DEPLOY_OK package=2142f061b68cefdc version=V4.1-SLEM-hany\n'
+        output = 'uploading\nV3_CLITE_DEPLOY_OK package=' + deploy.PACKAGE_ID + ' version=V4.1-SLEM-hany\n'
         result = deploy.run_installer(
             'deploy', session_root=self.root, process_runner=self._runner(0, output))
         self.assertTrue(result.ok)
@@ -473,9 +526,9 @@ class TestRunInstaller(unittest.TestCase):
 
     def test_two_runs_get_distinct_session_directories(self):
         a = deploy.run_installer('deploy', session_root=self.root,
-                                 process_runner=self._runner(0, 'V3_CLITE_DEPLOY_OK package=2142f061b68cefdc\n'))
+                                 process_runner=self._runner(0, 'V3_CLITE_DEPLOY_OK package=' + deploy.PACKAGE_ID + '\n'))
         b = deploy.run_installer('deploy', session_root=self.root,
-                                 process_runner=self._runner(0, 'V3_CLITE_DEPLOY_OK package=2142f061b68cefdc\n'))
+                                 process_runner=self._runner(0, 'V3_CLITE_DEPLOY_OK package=' + deploy.PACKAGE_ID + '\n'))
         self.assertNotEqual(a.session_dir, b.session_dir)
 
     def test_missing_installer_raises(self):

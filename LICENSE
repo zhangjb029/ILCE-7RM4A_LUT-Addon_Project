@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 ILCE-7RM4A_T06R1_Project contributors
+Copyright (c) 2026 ILCE-7RM4A_LUT&Addon_Project contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -27,4 +27,4 @@ USE AT YOUR OWN RISK
 This software writes to a Sony ILCE-7RM4A camera (firmware 1.11). It is not
 affiliated with, endorsed by, or supported by Sony. Modifying the camera may
 void your warranty and may leave it in a state that requires service. Read the
-included T06R1 README and recovery notes before using it.
+included T09 README and recovery notes before using it.

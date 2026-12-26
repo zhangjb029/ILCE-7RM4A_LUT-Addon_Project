@@ -26,15 +26,16 @@ Cryptodome (shim only)
   src/vendor/Cryptodome/ is a three-file stand-in implemented with hashlib,
   not the pycryptodomex distribution. pycryptodomex itself is not bundled.
 
-Frozen T06R1 deployment package
-===============================
+Frozen T09 deployment package
+============================
 
-src/data/t06r1/ contains the frozen A7R4A FW 1.11 T06R1 deployment package
-(InstallerR1, package_id 2142f061b68cefdc): a6400_win_deploy.exe, hook-stub.bin,
-libusb0.dll, wdi-simple.exe, and local-boot-package/ (bootstrap-local.sh,
-manifest.json, persistent/a6400-film-boot-v15.tar), plus T06R1-README.md and
-T06R1-恢复说明.md. The files are pinned by SHA256 in src/data/t06r1/assets.json
-and checked by the tool before every deployment. The A6400 Extra Menu project
+src/data/t09/ contains the frozen A7R4A FW 1.11 V81 overlay T09 deployment
+package (test09-Compat, InstallerR2, package_id e6a3fd83037ad321):
+a6400_win_deploy.exe, hook-stub.bin, libusb0.dll, wdi-simple.exe, and
+local-boot-package/ (bootstrap-local.sh, manifest.json,
+persistent/a6400-film-boot-v15.tar), plus T09-README.md and T09-恢复说明.md.
+The files are pinned by SHA256 in src/data/t09/assets.json and checked by
+the tool before every deployment. The A6400 Extra Menu / V81 overlay project
 and any third-party components inside the frozen package remain under their
 own authors' terms; nothing in this repository's MIT license replaces them.
 

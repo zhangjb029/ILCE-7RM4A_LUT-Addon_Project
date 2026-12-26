@@ -5,7 +5,7 @@ src/r4atool/__main__.py uses a relative import, which is correct for
 package there). PyInstaller finds r4atool through pathex, so a plain absolute
 import is what the bundle needs.
 
-Set R4ATOOL_SELFCHECK=1 to verify the bundled T06R1 files, the installer smoke
+Set R4ATOOL_SELFCHECK=1 to verify the bundled T09 files, the installer smoke
 test, the USB stack and the two-tab window without touching a camera. That is
 the only way to catch a packaging mistake (missing exe, missing DLL, missing
 tar) before a user hits it.
@@ -16,23 +16,24 @@ from pathlib import Path
 
 
 def selfcheck() -> int:
-    from r4atool import __version__, firmware_reset, journal, t06r1_deploy, usbdev
+    from r4atool import __version__, firmware_reset, journal, t09_deploy, usbdev
 
     print('version:', __version__)
-    print('target: ILCE-7RM4A firmware 1.11 / T06R1 package', t06r1_deploy.PACKAGE_ID)
+    print('target: ILCE-7RM4A firmware 1.11 / T09 package', t09_deploy.PACKAGE_ID)
     print('sessions root:', journal.sessions_root())
 
     try:
-        summary = t06r1_deploy.verify_assets()
+        summary = t09_deploy.verify_assets()
     except Exception as error:
         print(f'ASSETS_FAIL: {type(error).__name__}: {error}')
         return 2
     print('assets:', summary['files'], 'files,', summary['bytes'], 'bytes')
     print('installer sha256:', summary['installer_sha256'])
+    print('addon sha256:', summary.get('addon_sha256', ''))
     print('package version:', summary['version'])
 
     try:
-        smoke = t06r1_deploy.run_smoke()
+        smoke = t09_deploy.run_smoke()
     except Exception as error:
         print(f'SMOKE_FAIL: {type(error).__name__}: {error}')
         return 2
@@ -59,10 +60,10 @@ def selfcheck() -> int:
     print('force rollback: dat4 1.11/1.12/1.13 -> 1.10, close -> 1.11')
 
     # Classifier sanity: an empty report must never look deployable.
-    if t06r1_deploy.classify_diag({})['state'] != t06r1_deploy.UNKNOWN:
+    if t09_deploy.classify_diag({})['state'] != t09_deploy.UNKNOWN:
         print('CLASSIFY_UNEXPECTED: empty report')
         return 4
-    if t06r1_deploy.can_deploy(t06r1_deploy.UNKNOWN):
+    if t09_deploy.can_deploy(t09_deploy.UNKNOWN):
         print('CLASSIFY_UNEXPECTED: unknown is deployable')
         return 4
 
@@ -83,7 +84,7 @@ def selfcheck() -> int:
         print(f'GUI_FAIL: {type(error).__name__}: {error}')
         return 3 if strict_gui else 0
     print('gui tabs:', tabs)
-    if tabs != ['部署 T06R1', '强制回退']:
+    if tabs != ['部署 T09', '强制回退']:
         print('GUI_UNEXPECTED: tabs')
         return 3
 

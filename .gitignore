@@ -8,8 +8,8 @@ build/work-*/
 runtime-config.json
 sessions/
 *.exe
-# The frozen T06R1 installer and driver helper are part of the shipped assets.
-!src/data/t06r1/*.exe
+# The frozen T09 installer and driver helper are part of the shipped assets.
+!src/data/t09/*.exe
 .pytest_cache/
 .superpowers/
 .remember/

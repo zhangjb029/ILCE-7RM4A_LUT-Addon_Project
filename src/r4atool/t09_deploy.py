@@ -1,4 +1,4 @@
-"""Wrap the frozen T06R1 installer (a6400_win_deploy.exe).
+"""Wrap the frozen T09 installer (a6400_win_deploy.exe).
 
 The installer is shipped byte-for-byte as delivered and is the only thing that
 talks to the camera for the deploy tab. This module does four jobs around it:
@@ -40,22 +40,23 @@ from . import journal
 from .journal import digest
 
 # ---- frozen package identity ------------------------------------------------
-PACKAGE_ID = '2142f061b68cefdc'
-EDITION = 'A7R4A-FW1.11-V81Overlay-test06-20261223'
-PACKAGE_VERSION = 'A7R4A-FW1.11-V81Overlay-test06-InstallerR1-20261223'
+PACKAGE_ID = 'e6a3fd83037ad321'
+EDITION = 'A7R4A-FW1.11-V81Overlay-test09-Compat-20261225'
+PACKAGE_VERSION = 'A7R4A-FW1.11-V81Overlay-test09-Compat-20261225'
 TARGET = 'ILCE-7RM4A FW 1.11'
-INSTALLER_REVISION = 'InstallerR1'
+INSTALLER_REVISION = 'InstallerR2'
 
 INSTALLER_NAME = 'a6400_win_deploy.exe'
 ASSETS_META = 'assets.json'
 MANIFEST_REL = 'local-boot-package/manifest.json'
 BOOT_TAR_REL = 'local-boot-package/persistent/a6400-film-boot-v15.tar'
 
-# name -> (bytes, sha256). These are the frozen T06R1 delivery files.
+# name -> (bytes, sha256). These are the frozen T09 delivery files
+# (A7R4A-FW1.11-V81Overlay-test09-Compat-20261225, InstallerR2).
 FILE_PINS = {
     'a6400_win_deploy.exe': (
-        20849337,
-        '0aa4e6db5b1ee94c8f0ee247405d845a71cc00cb5d82662431ef8ce25aa266c3'),
+        20849332,
+        '9266b497e6a21ece6c5fb47722a6a4ac994661c748e1a5e8d1f319e3d05ecb78'),
     'hook-stub.bin': (
         624,
         '3af1ec12def57df7b01dd5ce2a6b926af955bbb5e897d33f8b5eb62683f323f3'),
@@ -66,25 +67,28 @@ FILE_PINS = {
         4600320,
         '4b18e395fe0ce50f9ae72ccb03407a7a609f94d7f2045af70bb4e88cc7954c92'),
     'local-boot-package/bootstrap-local.sh': (
-        3466,
-        'a3fe542165c968f2797288d0fb24a4ccecba10fe8dd52afa09029e3de1d3d73e'),
+        3470,
+        '08ba5f0e9d62a9f8ab2041bb2e4e54e9622f833cdd4839b20f738f74430adf66'),
     'local-boot-package/manifest.json': (
-        1877,
-        '5eda7aa6fc3acdb0653aff3033eaf579e3b318a8594e249f1483124a5b222d9d'),
+        2099,
+        '99b17de009f12684fcdabef00102ddea4c2602818604857ccc8cac024f3542da'),
     'local-boot-package/persistent/a6400-film-boot-v15.tar': (
-        593920,
-        '79080a52f631e0cf26703f05db693a4cca4eba45902320fdd09c7b76d817cb03'),
+        1341440,
+        '5d3eba13549a0bff2caa5261b82c4cc7ae5c437261ffd551415815c7a9ff9ef1'),
 }
 
 BOOTSTRAP_SHA256 = FILE_PINS['local-boot-package/bootstrap-local.sh'][1]
-BOOT_TAR_SHA256 = FILE_PINS[BOOT_TAR_REL][1]
-BOOT_TAR_BYTES = FILE_PINS[BOOT_TAR_REL][0]
+BOOT_TAR_SHA256 = FILE_PINS['local-boot-package/persistent/a6400-film-boot-v15.tar'][1]
+BOOT_TAR_BYTES = FILE_PINS['local-boot-package/persistent/a6400-film-boot-v15.tar'][0]
 
 # dest inside the boot tar -> (size, sha256), from local-boot-package/manifest.json.
 ARTIFACT_PINS = {
+    'addon_a7r4a_stage2.so': (
+        700304,
+        'd60ef177f4a8ba6947e0d0a82c1e1a2d3d63e0f2c639e3cef2e18dd4fb737623'),
     'prepare.sh': (
-        3160,
-        '2ec7da2e874ea9dcc0192ec3aabd39eea2c0d01ec8057ae2f43701d012d3d857'),
+        3386,
+        '9285be850c291b048d6bd32d1dacd766de1bc6e647d896ba379c322dd44e4c16'),
     'r4a-check-persist.req': (
         516,
         '46e9e7fb139a4995a5d65ca08a8ffb77bb2407109288ac4578ba3406d34e6640'),
@@ -96,16 +100,17 @@ ARTIFACT_PINS = {
         '0e9abd586e8096b883f170c6176e0c4a7ce07460b538c7efbadd705da1f0e014'),
     'r4a-v81-overlay-guard.elf': (
         68360,
-        '08e869c0cea85ad1d88b8437f276231ffaf071fe431d6554049fc513dbad3b28'),
+        '7d8db7100e3d16a7ad644885409f47d4b50c89cc849118e922b6ea7fe23b05bd'),
     'r4a-v81-overlay.so': (
-        503732,
-        '062135a15bc63772082562c794f53254bcb47fb5b6728f200bf6118a5c17978c'),
+        550328,
+        'a63e50880104c24b90577ff6b070b57d03c7c39fde8f036534d5ceb04569db9b'),
     'runtime-start.sh': (
-        6463,
-        '84669d847855dd99c59f53c3cce8c09fa8d170651de99e8f2a01dfebe4d1e2d8'),
+        6576,
+        'ab24d3ce50dfaa1e459e14d7ad855a8defe3039d0ffcfefe1cf806c898ae4cad'),
 }
 COMPONENT_SHA256 = ARTIFACT_PINS['r4a-v81-overlay.so'][1]
 GUARD_SHA256 = ARTIFACT_PINS['r4a-v81-overlay-guard.elf'][1]
+ADDON_SHA256 = ARTIFACT_PINS['addon_a7r4a_stage2.so'][1]
 
 # ---- paths on the camera (mirror pmca_deploy_v3_clite.py) -------------------
 PRELOAD_PATH = '/etc/ld.so.preload'
@@ -138,7 +143,7 @@ ROLLBACK_MARK = 'V3_CLITE_ROLLBACK_OK'
 ACTION_LABELS = {
     'smoke': '离线冒烟测试',
     'diag': '只读诊断',
-    'deploy': '部署 T06R1',
+    'deploy': '部署 T09',
     'rollback': '卸载/回退',
 }
 MARKER_LABELS = {
@@ -165,7 +170,7 @@ UNKNOWN = 'UNKNOWN'
 
 STATE_LABELS = {
     STOCK: '原厂干净，可部署',
-    CURRENT: '已安装当前 T06R1 包',
+    CURRENT: '已安装当前 T09 包',
     OTHER: '已安装其它内容/旧版本',
     PARTIAL: '安装不完整或状态不一致',
     CONFLICT: '存在冲突或旧插件文件',
@@ -187,22 +192,22 @@ def can_rollback(state) -> bool:
 
 # ---- resources --------------------------------------------------------------
 def resource_root() -> Path:
-    """Directory holding the frozen T06R1 files."""
+    """Directory holding the frozen T09 files."""
     if getattr(sys, 'frozen', False):
         base = Path(getattr(sys, '_MEIPASS', Path(sys.executable).parent))
-        return base / 'data' / 't06r1'
-    return Path(__file__).resolve().parent.parent / 'data' / 't06r1'
+        return base / 'data' / 't09'
+    return Path(__file__).resolve().parent.parent / 'data' / 't09'
 
 
 def _fail(message: str) -> None:
-    raise ValueError(f'内置 T06R1 资源校验失败：{message}')
+    raise ValueError(f'内置 T09 资源校验失败：{message}')
 
 
 def verify_assets(root=None) -> dict:
     """Check every bundled file, the manifest and the boot tar against the pins.
 
     Returns a summary dict on success; raises ValueError (whose text starts with
-    '内置 T06R1 资源校验失败') on the first mismatch.
+    '内置 T09 资源校验失败') on the first mismatch.
     """
     root = Path(root) if root is not None else resource_root()
     root_resolved = root.resolve()
@@ -308,6 +313,7 @@ def verify_assets(root=None) -> dict:
         'installer_bytes': FILE_PINS[INSTALLER_NAME][0],
         'component_sha256': COMPONENT_SHA256,
         'guard_sha256': GUARD_SHA256,
+        'addon_sha256': ADDON_SHA256,
         'bootstrap_sha256': BOOTSTRAP_SHA256,
         'boot_tar_sha256': BOOT_TAR_SHA256,
         'files': len(FILE_PINS),
@@ -743,6 +749,7 @@ def _unknown_info(reason: str, sections=None) -> dict:
         'listed': {},
         'extras_tmp': {},
         'legacy': [],
+        'backups': [],
         'unexpected': [],
         'runtime_logs': [],
         'notes': [],
@@ -750,8 +757,8 @@ def _unknown_info(reason: str, sections=None) -> dict:
     }
 
 
-def _is_legacy(name: str) -> bool:
-    return name in LEGACY_PATHS or name.endswith('.pre-v3c-backup')
+def _is_backup(name: str) -> bool:
+    return name.endswith('.pre-v3c-backup')
 
 
 def classify_diag(sections: dict) -> dict:
@@ -912,13 +919,21 @@ def classify_diag(sections: dict) -> dict:
     # not a legacy hook. With no /etc hook, a file there is still legacy.
     alias_names = ({LEGACY_HOOK_PATH}
                    if hook_exists and LEGACY_HOOK_PATH in extras_tmp else set())
+    # T09's installer copies every existing target to <name>.pre-v3c-backup
+    # before replacing it (and --rollback removes those copies again), so an
+    # upgrade from test07/test08 legitimately leaves backups on the body.
+    # They only count as a conflict when no complete install is present.
+    backup_names = sorted(
+        name for name in extras_names
+        if _is_backup(name) and name not in alias_names)
     legacy = sorted(
         name for name in extras_names
-        if _is_legacy(name) and name not in alias_names)
+        if name in LEGACY_PATHS and name not in alias_names)
     runtime_logs = sorted(name for name in extras_names if name in RUNTIME_LOG_PATHS)
     unexpected = sorted(
         name for name in extras_names
-        if name not in legacy and name not in runtime_logs and name not in alias_names)
+        if name not in legacy and name not in backup_names
+        and name not in runtime_logs and name not in alias_names)
     alias_notes = []
     if alias_names:
         alias_notes.append(
@@ -934,6 +949,7 @@ def classify_diag(sections: dict) -> dict:
         'listed': listed,
         'extras_tmp': extras_tmp,
         'legacy': legacy,
+        'backups': backup_names,
         'unexpected': unexpected,
         'runtime_logs': runtime_logs,
         'notes': [],
@@ -963,25 +979,34 @@ def classify_diag(sections: dict) -> dict:
     present_list = [path for path in TARGET_PATHS if present.get(path)]
     missing_list = [path for path in TARGET_PATHS if not present.get(path)]
 
+    backup_notes = []
+    if backup_names:
+        if len(present_list) == len(TARGET_PATHS):
+            backup_notes.append(
+                '存在安装器升级时自动保留的备份（卸载时会一并清理）：' + ', '.join(backup_names))
+        else:
+            return finish(CONFLICT, [f'发现旧插件备份文件：{", ".join(backup_names)}'])
+
     if len(present_list) == len(TARGET_PATHS):
         if not preload_hook:
             return finish(PARTIAL, [
-                '三个目标文件都存在，但 /etc/ld.so.preload 没有指向 /etc/a6400-autoexec.so'])
+                '三个目标文件都存在，但 /etc/ld.so.preload 没有指向 /etc/a6400-autoexec.so'],
+                backup_notes)
         if not hashes.get(BOOTSTRAP_PATH) or not hashes.get(BOOT_TAR_PATH):
             return finish(UNKNOWN, ['目标文件存在，但 SHA256 段没有给出 autoexec.sh 或 boot tar 的哈希'])
         mismatch = []
         if hashes[BOOTSTRAP_PATH] != BOOTSTRAP_SHA256:
-            mismatch.append(f'{BOOTSTRAP_PATH} 的哈希与当前 T06R1 包不一致')
+            mismatch.append(f'{BOOTSTRAP_PATH} 的哈希与当前 T09 包不一致')
         if hashes[BOOT_TAR_PATH] != BOOT_TAR_SHA256:
-            mismatch.append(f'{BOOT_TAR_PATH} 的哈希与当前 T06R1 包不一致')
+            mismatch.append(f'{BOOT_TAR_PATH} 的哈希与当前 T09 包不一致')
         if mismatch:
-            return finish(OTHER, mismatch)
-        notes = []
+            return finish(OTHER, mismatch, backup_notes)
+        notes = list(backup_notes)
         if runtime_logs:
             notes.append(f'存在运行日志（已安装状态下允许）：{", ".join(runtime_logs)}')
         return finish(CURRENT, [
             '/etc/ld.so.preload 指向 /etc/a6400-autoexec.so',
-            '三个目标文件齐全，autoexec.sh 与 boot tar 的哈希与当前 T06R1 包一致'], notes)
+            '三个目标文件齐全，autoexec.sh 与 boot tar 的哈希与当前 T09 包一致'], notes)
 
     if not present_list:
         if preload_hook:

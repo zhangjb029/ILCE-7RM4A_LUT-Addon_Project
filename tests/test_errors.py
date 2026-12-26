@@ -1,7 +1,7 @@
 import unittest
 
 from r4atool import errors
-from r4atool import t06r1_deploy as deploy
+from r4atool import t09_deploy as deploy
 
 
 def _result(action, rc, output, ok=False, timed_out=False):
@@ -12,7 +12,7 @@ def _result(action, rc, output, ok=False, timed_out=False):
 
 class TestFailureHints(unittest.TestCase):
     def test_asset_verification_failure_hits_its_hint(self):
-        text = errors.user_message(ValueError('内置 T06R1 资源校验失败：hook-stub.bin 大小不符'))
+        text = errors.user_message(ValueError('内置 T09 资源校验失败：hook-stub.bin 大小不符'))
         self.assertIn('重新下载', text)
 
     def test_smoke_failure_hits_its_hint(self):
